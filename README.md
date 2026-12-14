@@ -9,32 +9,14 @@
 
 # SWEN3.Paperless.RabbitMq
 
-RabbitMQ messaging library for .NET with SSE support and AI-powered document summarization.
+RabbitMQ messaging library for .NET 8, 9 and 10: publish and consume OCR and GenAI messages, stream results
+to browsers as Server-Sent Events (SSE), and summarize documents with Google Gemini.
 
-## Migration to v2.0.0
+## Installation
 
-```csharp
-// Before (v1.0.4)
-services.AddOptionsWithValidateOnStart<GeminiOptions>()
-    .BindConfiguration("GenAI:Gemini")
-    .ValidateDataAnnotations();
-services.AddHttpClient<ITextSummarizer, GeminiService>();
-services.AddHostedService<GenAIWorker>();
-
-// After (v2.0.0) - Minimal
-services.AddPaperlessGenAI(configuration);
-
-// After (v2.0.0) - With optional validation
-services.AddOptionsWithValidateOnStart<GeminiOptions>()
-    .BindConfiguration(GeminiOptions.SectionName)
-    .ValidateDataAnnotations();
-services.AddPaperlessGenAI(configuration);
+```bash
+dotnet add package SWEN3.Paperless.RabbitMq
 ```
-
-**Breaking Changes:**
-
-- Configuration section renamed: `GenAI:Gemini` → `Gemini`
-- Removed `MaxRetries` property from `GeminiOptions` (retry handling now managed by `AddStandardResilienceHandler()`)
 
 ## Configuration
 
@@ -103,14 +85,22 @@ app.MapGenAIEventStream();    // /api/v1/events/genai
 // Custom endpoint with dynamic event types (v2.3.0+)
 app.MapSse<NotificationEvent>("/api/notifications", evt => evt.Type);
 
-// Custom endpoint with fixed event type (v2.4.0+)
+// Custom endpoint with fixed event type (v2.3.1+)
 app.MapSse<HeartbeatEvent>("/api/heartbeat", "heartbeat");
 
-// Full control with payload projection
+// Full control with payload projection (OpenAPI describes the projected data as untyped)
 app.MapSse<OcrEvent>("/api/ocr",
     evt => new { evt.JobId, evt.Status },  // payload
     evt => evt.Status == "Completed" ? "done" : "error");  // event type
 ```
+
+**Typed events in OpenAPI (v2.4.0+):** on .NET 10+, `MapOcrEventStream` and `MapGenAIEventStream` stream
+`SseItem<OcrEvent>` and `SseItem<GenAIEvent>` and are named `StreamOcrEvents` and `StreamGenAIEvents`. In an
+ASP.NET Core 11 app with `AddOpenApi()`, the generated OpenAPI 3.2 document describes each event's `data` with the
+`OcrEvent` or `GenAIEvent` schema (`itemSchema` under `text/event-stream`) and uses those names as operation IDs, so
+client generators get typed events. The JSON on the wire is unchanged. `MapSse<T>(pattern, eventTypeSelector)` and
+`MapSse<T>(pattern, eventType)` describe their events as `T` the same way. Endpoint names are unique per app, so map
+each Paperless stream once.
 
 **Client-side:**
 
@@ -171,24 +161,57 @@ public record GenAIEvent(Guid DocumentId, string? Summary, DateTimeOffset Genera
 
 ## SSE MapSse Overloads
 
-| Overload | Use Case |
-|----------|----------|
-| `MapSse<T>(pattern, payloadSelector, eventTypeSelector)` | Full control over payload and per-event type |
-| `MapSse<T>(pattern, eventTypeSelector)` | Serialize whole object, dynamic event type |
-| `MapSse<T>(pattern, eventType)` | Serialize whole object, fixed event type |
+| Overload | Use Case | OpenAPI event `data` (.NET 10+) |
+|----------|----------|---------------------------------|
+| `MapSse<T>(pattern, payloadSelector, eventTypeSelector)` | Full control over payload and per-event type | untyped |
+| `MapSse<T>(pattern, eventTypeSelector)` | Serialize whole object, dynamic event type | `T` |
+| `MapSse<T>(pattern, eventType)` | Serialize whole object, fixed event type | `T` |
 
-## Installation
+## Migration to v2.0.0
 
-```bash
-dotnet add package SWEN3.Paperless.RabbitMq
+```csharp
+// Before (v1.0.4)
+services.AddOptionsWithValidateOnStart<GeminiOptions>()
+    .BindConfiguration("GenAI:Gemini")
+    .ValidateDataAnnotations();
+services.AddHttpClient<ITextSummarizer, GeminiService>();
+services.AddHostedService<GenAIWorker>();
+
+// After (v2.0.0) - Minimal
+services.AddPaperlessGenAI(configuration);
+
+// After (v2.0.0) - With optional validation
+services.AddOptionsWithValidateOnStart<GeminiOptions>()
+    .BindConfiguration(GeminiOptions.SectionName)
+    .ValidateDataAnnotations();
+services.AddPaperlessGenAI(configuration);
 ```
+
+**Breaking Changes:**
+
+- Configuration section renamed: `GenAI:Gemini` → `Gemini`
+- Removed `MaxRetries` property from `GeminiOptions` (retry handling now managed by `AddStandardResilienceHandler()`)
 
 ## Changelog
 
 ### v2.4.0
 
+- .NET 10+: `MapOcrEventStream` and `MapGenAIEventStream` stream `SseItem<OcrEvent>` and `SseItem<GenAIEvent>`
+  instead of anonymous objects, so ASP.NET Core 11's OpenAPI 3.2 document describes the event data with the
+  `OcrEvent` and `GenAIEvent` schemas. Under the default HTTP JSON options the JSON on the wire is unchanged (tests
+  compare it byte for byte with the 2.3.x projection). The anonymous objects had fixed camelCase names, while the
+  records follow the app's naming policy: an app that sets `PropertyNamingPolicy = null` in
+  `ConfigureHttpJsonOptions` now gets `JobId` instead of `jobId`. .NET 8 and 9 keep the 2.3.x code path.
+- The two endpoints are named `StreamOcrEvents` and `StreamGenAIEvents` (OpenAPI operation IDs); map each once per app.
+- .NET 10+: `MapSse<T>(pattern, eventTypeSelector)` streams `SseItem<T>`, so its OpenAPI events are typed too.
+  The signature is unchanged; with `T` = `string` the data is now written as raw text, as `MapSse<T>(pattern, eventType)`
+  already did, instead of a JSON string.
+- `GeminiService` builds its API URL once in the constructor (tagged 2.3.2, not published to nuget.org).
+
+### v2.3.1
+
 - Added `MapSse<T>(pattern, eventType)` overload for fixed event type streams
-- .NET 10: Uses optimized `TypedResults.ServerSentEvents` overload (no per-event `SseItem<T>` allocation)
+- .NET 10: Uses the `TypedResults.ServerSentEvents` overload that takes a fixed event type
 
 ### v2.3.0
 

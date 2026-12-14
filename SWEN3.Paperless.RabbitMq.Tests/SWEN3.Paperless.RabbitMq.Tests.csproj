@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>latestMajor</LangVersion>
@@ -15,6 +15,8 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.8.1"/>
     <PackageReference Include="Moq" Version="4.20.72"/>
     <PackageReference Include="RabbitMQ.Client" Version="7.2.1"/>
+    <!-- 4.17.0 depends on SSH.NET 2026.0.0, the first release without GHSA-q939-rpr3-3284 and GHSA-mggc-4xg6-vcxf (NU1903). -->
+    <PackageReference Include="Testcontainers.RabbitMq" Version="4.17.0"/>
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
@@ -31,18 +33,22 @@
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.29"/>
-    <PackageReference Include="Testcontainers.RabbitMq" Version="4.0.0"/>
     <Compile Remove="Integration\**\*.cs"/>
+    <Compile Remove="Helpers\RabbitMqTestContainerFactory.cs"/>
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net9.0'">
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="9.0.18"/>
-    <PackageReference Include="Testcontainers.RabbitMq" Version="4.8.1"/>
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.10"/>
-    <PackageReference Include="Testcontainers.RabbitMq" Version="4.9.0"/>
+  </ItemGroup>
+
+  <!-- net11.0: the consumer side of the OpenAPI 3.2 itemSchema test (the library's net10.0 asset on ASP.NET Core 11). -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1"/>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1"/>
   </ItemGroup>
 
   <ItemGroup>

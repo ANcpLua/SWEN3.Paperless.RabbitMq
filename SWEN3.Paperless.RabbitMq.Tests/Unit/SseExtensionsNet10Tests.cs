@@ -270,5 +270,42 @@ public static class SseExtensionsNet10Tests
         // Note: In NET10, RequestAborted handler only fires on actual cancellation,
         // not on natural stream completion, so ClientCount stays 1 (expected behavior)
     }
+
+    /// <summary>
+    ///     Since 2.4.0 the selector overload streams SseItem&lt;T&gt;, so with T = string ASP.NET Core writes the
+    ///     data raw (as the fixed event type overload already did) instead of serializing it as a JSON string.
+    /// </summary>
+    [Fact]
+    public static async Task MapSse_Net10_WithEventTypeSelector_WritesStringDataRaw()
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        cts.CancelAfter(TimeSpan.FromSeconds(30));
+
+        var fakeStream = new Helpers.FakeCompletableSseStream<string>();
+
+        var (host, server) = await SseTestHelpers.CreateSseTestServerAsync<string>(
+            configureServices: s => s.AddSingleton<ISseStream<string>>(fakeStream),
+            configureEndpoints: e => e.MapSse<string>("/sse", _ => "text-event"));
+
+        using var _ = host;
+        var client = server.CreateClient();
+        client.Timeout = Timeout.InfiniteTimeSpan;
+
+        var responseTask = client.GetAsync("/sse", HttpCompletionOption.ResponseHeadersRead, cts.Token);
+
+        await SseTestHelpers.WaitForClientsAsync(fakeStream, cancellationToken: cts.Token);
+
+        fakeStream.Publish("{\"already\":\"json\"}");
+        fakeStream.Complete();
+
+        using var response = await responseTask;
+        response.EnsureSuccessStatusCode();
+        await using var stream = await response.Content.ReadAsStreamAsync(cts.Token);
+        using var reader = new StreamReader(stream, Encoding.UTF8);
+
+        (await reader.ReadLineAsync(cts.Token)).Should().Be("event: text-event");
+        (await reader.ReadLineAsync(cts.Token)).Should().Be("data: {\"already\":\"json\"}");
+        (await reader.ReadLineAsync(cts.Token)).Should().BeEmpty();
+    }
 #endif
 }

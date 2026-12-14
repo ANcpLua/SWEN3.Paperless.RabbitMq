@@ -21,6 +21,7 @@ jobs:
             8.0.x
             9.0.x
             10.0.x
+            11.0.x
 
       - name: Install libssl
         run: sudo apt-get update && sudo apt-get install -y libssl-dev
@@ -64,6 +65,15 @@ jobs:
             --framework net10.0 \
             --collect:"XPlat Code Coverage" \
             --results-directory ./coverage-net10
+
+      - name: Run tests with coverage on net11.0 (NET10 path on ASP.NET Core 11, OpenAPI 3.2)
+        run: |
+          dotnet test SWEN3.Paperless.RabbitMq.Tests/SWEN3.Paperless.RabbitMq.Tests.csproj \
+            --no-build \
+            --configuration Release \
+            --framework net11.0 \
+            --collect:"XPlat Code Coverage" \
+            --results-directory ./coverage-net11
 
       - name: Merge coverage reports
         run: |

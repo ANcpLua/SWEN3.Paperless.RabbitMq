@@ -5,6 +5,9 @@ using System.Net.ServerSentEvents;
 #endif
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+#if NET10_0_OR_GREATER
+using Microsoft.AspNetCore.Http.HttpResults;
+#endif
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -86,7 +89,7 @@ public static class SseExtensions
         Func<T, object> payloadSelector, Func<T, string> eventTypeSelector) where T : class
     {
 #if NET10_0_OR_GREATER
-        return MapSseNet10(endpoints, pattern, payloadSelector, eventTypeSelector);
+        return MapSseNet10<T, object>(endpoints, pattern, payloadSelector, eventTypeSelector);
 #else
         return MapSseFallback(endpoints, pattern, payloadSelector, eventTypeSelector);
 #endif
@@ -94,7 +97,7 @@ public static class SseExtensions
 
     /// <summary>
     ///     Maps a GET endpoint that streams Server-Sent Events (SSE) to connected clients,
-    ///     serializing the entire event object as the payload using camelCase naming.
+    ///     serializing the entire event object as the payload.
     /// </summary>
     /// <typeparam name="T">
     ///     The type of the event object being streamed.
@@ -117,7 +120,15 @@ public static class SseExtensions
     ///         Use this when you don't need to transform the event before sending.
     ///     </para>
     ///     <para>
-    ///         The event object is serialized using <see cref="JsonSerializerDefaults.Web"/> (camelCase property naming).
+    ///         On .NET 10+, the endpoint streams <c>SseItem&lt;T&gt;</c> through <c>TypedResults.ServerSentEvents</c>:
+    ///         the event object is serialized with the application's HTTP JSON options
+    ///         (<see cref="JsonSerializerDefaults.Web"/>, camelCase property naming, unless configured otherwise),
+    ///         and the endpoint's response metadata names <c>SseItem&lt;T&gt;</c>, so a generated OpenAPI document
+    ///         describes the event payload as <typeparamref name="T"/>.
+    ///     </para>
+    ///     <para>
+    ///         On .NET 8 and 9, the event object is serialized with the <see cref="JsonSerializer"/> default options
+    ///         (property names as declared).
     ///     </para>
     /// </remarks>
     /// <example>
@@ -126,8 +137,14 @@ public static class SseExtensions
     ///     </code>
     /// </example>
     public static RouteHandlerBuilder MapSse<T>(this IEndpointRouteBuilder endpoints, string pattern,
-        Func<T, string> eventTypeSelector) where T : class =>
-        endpoints.MapSse(pattern, static item => item, eventTypeSelector);
+        Func<T, string> eventTypeSelector) where T : class
+    {
+#if NET10_0_OR_GREATER
+        return MapSseNet10<T, T>(endpoints, pattern, static item => item, eventTypeSelector);
+#else
+        return MapSseFallback<T>(endpoints, pattern, static item => item, eventTypeSelector);
+#endif
+    }
 
     /// <summary>
     ///     Maps a GET endpoint that streams Server-Sent Events (SSE) to connected clients
@@ -151,11 +168,13 @@ public static class SseExtensions
     /// <remarks>
     ///     <para>
     ///         This is the simplest overload for streams where all events share the same type.
-    ///         The entire event object is serialized as JSON using camelCase property naming.
+    ///         The entire event object is serialized as JSON.
     ///     </para>
     ///     <para>
-    ///         On .NET 10+, this uses the optimized <c>TypedResults.ServerSentEvents</c> overload
-    ///         that accepts a fixed event type, avoiding per-event SseItem allocation.
+    ///         On .NET 10+, this uses the <c>TypedResults.ServerSentEvents</c> overload that accepts a fixed event type:
+    ///         the event object is serialized with the application's HTTP JSON options (camelCase by default), and
+    ///         the endpoint's response metadata names <c>SseItem&lt;T&gt;</c> for OpenAPI.
+    ///         On .NET 8 and 9, the event object is serialized with the <see cref="JsonSerializer"/> default options.
     ///     </para>
     /// </remarks>
     /// <example>
@@ -168,7 +187,7 @@ public static class SseExtensions
         string eventType) where T : class
     {
 #if NET10_0_OR_GREATER
-    return MapSseNet10FixedType<T>(endpoints, pattern, eventType);
+        return MapSseNet10FixedType<T>(endpoints, pattern, eventType);
 #else
         return MapSseFallback<T>(endpoints, pattern, item => item, _ => eventType);
 #endif
@@ -179,13 +198,20 @@ public static class SseExtensions
     ///     .NET 10+ implementation using native ServerSentEvents API.
     ///     This method is only compiled on .NET 10+ and is excluded from coverage on other frameworks.
     /// </summary>
-    private static RouteHandlerBuilder MapSseNet10<T>(
+    /// <remarks>
+    ///     The route handler is declared to return <see cref="ServerSentEventsResult{T}"/> of
+    ///     <typeparamref name="TPayload"/>, whose endpoint metadata names <c>SseItem&lt;TPayload&gt;</c>
+    ///     with <c>text/event-stream</c>. ASP.NET Core 11 turns that into an OpenAPI 3.2 <c>itemSchema</c>
+    ///     whose <c>data</c> references the <typeparamref name="TPayload"/> schema; with
+    ///     <typeparamref name="TPayload"/> = <see cref="object"/> (the projection overload) the payload stays untyped.
+    /// </remarks>
+    private static RouteHandlerBuilder MapSseNet10<TSource, TPayload>(
         IEndpointRouteBuilder endpoints,
         string pattern,
-        Func<T, object> payloadSelector,
-        Func<T, string> eventTypeSelector) where T : class
+        Func<TSource, TPayload> payloadSelector,
+        Func<TSource, string> eventTypeSelector) where TSource : class
     {
-        return endpoints.MapGet(pattern, (ISseStream<T> stream, HttpContext context) =>
+        return endpoints.MapGet(pattern, ServerSentEventsResult<TPayload> (ISseStream<TSource> stream, HttpContext context) =>
         {
             var clientId = Guid.NewGuid();
             var reader = stream.Subscribe(clientId);
@@ -193,13 +219,13 @@ public static class SseExtensions
 
             return TypedResults.ServerSentEvents(StreamEventsAsync(context.RequestAborted));
 
-            async IAsyncEnumerable<SseItem<object>> StreamEventsAsync([EnumeratorCancellation] CancellationToken ct)
+            async IAsyncEnumerable<SseItem<TPayload>> StreamEventsAsync([EnumeratorCancellation] CancellationToken ct)
             {
                 await foreach (var item in reader.ReadAllAsync(ct))
                 {
                     var payload = payloadSelector(item);
                     var eventType = eventTypeSelector(item);
-                    yield return new SseItem<object>(payload, eventType);
+                    yield return new SseItem<TPayload>(payload, eventType);
                 }
             }
         });
@@ -214,7 +240,7 @@ public static class SseExtensions
         string pattern,
         string eventType) where T : class
     {
-        return endpoints.MapGet(pattern, (ISseStream<T> stream, HttpContext context) =>
+        return endpoints.MapGet(pattern, ServerSentEventsResult<T> (ISseStream<T> stream, HttpContext context) =>
         {
             var clientId = Guid.NewGuid();
             var reader = stream.Subscribe(clientId);
