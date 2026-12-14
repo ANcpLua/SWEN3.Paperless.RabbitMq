@@ -203,9 +203,8 @@ services.AddPaperlessGenAI(configuration);
   records follow the app's naming policy: an app that sets `PropertyNamingPolicy = null` in
   `ConfigureHttpJsonOptions` now gets `JobId` instead of `jobId`. .NET 8 and 9 keep the 2.3.x code path.
 - The two endpoints are named `StreamOcrEvents` and `StreamGenAIEvents` (OpenAPI operation IDs); map each once per app.
-- .NET 10+: `MapSse<T>(pattern, eventTypeSelector)` streams `SseItem<T>`, so its OpenAPI events are typed too.
-  The signature is unchanged; with `T` = `string` the data is now written as raw text, as `MapSse<T>(pattern, eventType)`
-  already did, instead of a JSON string.
+- .NET 10+: `MapSse<T>(pattern, eventTypeSelector)` streams `SseItem<T>` for a record `T`, so its OpenAPI events are
+  typed too. The signature is unchanged, and a `string` payload is still written as a JSON string, as in 2.3.x.
 - `GeminiService` builds its API URL once in the constructor (tagged 2.3.2, not published to nuget.org).
 
 ### v2.3.1

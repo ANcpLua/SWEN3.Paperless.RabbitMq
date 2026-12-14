@@ -272,11 +272,11 @@ public static class SseExtensionsNet10Tests
     }
 
     /// <summary>
-    ///     Since 2.4.0 the selector overload streams SseItem&lt;T&gt;, so with T = string ASP.NET Core writes the
-    ///     data raw (as the fixed event type overload already did) instead of serializing it as a JSON string.
+    ///     The selector overload streams SseItem&lt;T&gt; for records since 2.4.0, but a string payload stays a JSON
+    ///     string as in 2.3.x (an SseItem&lt;string&gt; would be written raw).
     /// </summary>
     [Fact]
-    public static async Task MapSse_Net10_WithEventTypeSelector_WritesStringDataRaw()
+    public static async Task MapSse_Net10_WithEventTypeSelector_WritesStringDataAsJsonString()
     {
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         cts.CancelAfter(TimeSpan.FromSeconds(30));
@@ -304,7 +304,7 @@ public static class SseExtensionsNet10Tests
         using var reader = new StreamReader(stream, Encoding.UTF8);
 
         (await reader.ReadLineAsync(cts.Token)).Should().Be("event: text-event");
-        (await reader.ReadLineAsync(cts.Token)).Should().Be("data: {\"already\":\"json\"}");
+        (await reader.ReadLineAsync(cts.Token)).Should().Be("data: \"{\\\"already\\\":\\\"json\\\"}\"");
         (await reader.ReadLineAsync(cts.Token)).Should().BeEmpty();
     }
 #endif

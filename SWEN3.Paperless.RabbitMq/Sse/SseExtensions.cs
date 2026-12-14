@@ -140,6 +140,13 @@ public static class SseExtensions
         Func<T, string> eventTypeSelector) where T : class
     {
 #if NET10_0_OR_GREATER
+        // ServerSentEvents writes an SseItem<string> raw; up to 2.3.x a string went out as a JSON string, so
+        // strings keep the object payload and only records get the typed item (and their OpenAPI schema).
+        if (typeof(T) == typeof(string))
+        {
+            return MapSseNet10<T, object>(endpoints, pattern, static item => item, eventTypeSelector);
+        }
+
         return MapSseNet10<T, T>(endpoints, pattern, static item => item, eventTypeSelector);
 #else
         return MapSseFallback<T>(endpoints, pattern, static item => item, eventTypeSelector);
