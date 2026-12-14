@@ -65,7 +65,7 @@ internal static class SseTestHelpers
     }
 
     /// <summary>
-    ///     Creates a test server with SSE stream configured, using modern IHost and TestServer.
+    ///     Creates a test server with the SSE stream configured, on WebApplication and TestServer.
     /// </summary>
     /// <typeparam name="T">The event type to stream</typeparam>
     /// <param name="configureServices">Optional additional service configuration</param>
@@ -75,24 +75,16 @@ internal static class SseTestHelpers
         Action<IServiceCollection>? configureServices,
         Action<IEndpointRouteBuilder> configureEndpoints) where T : class
     {
-        var hostBuilder = new HostBuilder()
-            .ConfigureWebHost(web =>
-            {
-                web.UseTestServer();
-                web.ConfigureServices(services =>
-                {
-                    services.AddRouting();
-                    services.AddSseStream<T>();
-                    configureServices?.Invoke(services);
-                });
-                web.Configure(app =>
-                {
-                    app.UseRouting();
-                    app.UseEndpoints(configureEndpoints);
-                });
-            });
+        // The WebApplication hosting model (minimal APIs), as an app built on this package looks.
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Services.AddSseStream<T>();
+        configureServices?.Invoke(builder.Services);
 
-        var host = await hostBuilder.StartAsync();
-        return (host, host.GetTestServer());
+        var app = builder.Build();
+        configureEndpoints(app);
+
+        await app.StartAsync();
+        return (app, app.GetTestServer());
     }
 }
