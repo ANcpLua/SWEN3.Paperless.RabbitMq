@@ -21,7 +21,7 @@
     <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.4"/>
     <!-- The test platform packages bring System.Text.Json 10.0.10 (GHSA-jhxf-6qff-p2jg, GHSA-mr7c-36pq-2g89, NU1903). -->
     <PackageReference Include="System.Text.Json" Version="10.0.16"/>
-    <PackageReference Update="Meziantou.Analyzer" Version="2.0.302">
+    <PackageReference Update="Meziantou.Analyzer" Version="3.0.355">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
