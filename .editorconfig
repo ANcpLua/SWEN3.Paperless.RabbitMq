@@ -549,3 +549,8 @@ dotnet_diagnostic.MA0079.severity = none
 # Allow underscores in test method names
 dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.IDE1006.severity = none
+
+[*.cs]
+# MA0219 (language attribute on <c>/<code> in XML comments) is hidden by default and only a convention that tools may
+# ignore (its rule page); MeziantouAnalysisMode=All in Directory.Build.props raised it to 266 errors with Meziantou.Analyzer 3.
+dotnet_diagnostic.MA0219.severity = none

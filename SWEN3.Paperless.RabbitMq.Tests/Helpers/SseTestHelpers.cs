@@ -57,10 +57,10 @@ internal static class SseTestHelpers
                 await Task.Delay(ConnectionStabilizationDelay, timeoutCts.Token);
             }
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException timeout) when (!cancellationToken.IsCancellationRequested)
         {
             throw new TimeoutException(
-                $"Expected {expectedClients} client(s) but only {stream.ClientCount} connected within timeout");
+                $"Expected {expectedClients} client(s) but only {stream.ClientCount} connected within timeout", timeout);
         }
     }
 
