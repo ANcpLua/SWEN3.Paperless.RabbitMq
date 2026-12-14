@@ -38,7 +38,7 @@ jobs:
         run: dotnet build SWEN3.Paperless.RabbitMq.slnx --configuration Release --no-restore
 
       - name: Run tests
-        run: dotnet test SWEN3.Paperless.RabbitMq.slnx --configuration Release --no-build
+        run: dotnet test --solution SWEN3.Paperless.RabbitMq.slnx --configuration Release --no-build
 
       - name: Pack NuGet package
         run: dotnet pack SWEN3.Paperless.RabbitMq/SWEN3.Paperless.RabbitMq.csproj --configuration Release --no-build --output ./nupkg -p:GeneratePackageOnBuild=false

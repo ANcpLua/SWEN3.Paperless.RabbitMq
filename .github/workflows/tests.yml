@@ -36,44 +36,43 @@ jobs:
 
       - name: Run tests on all frameworks (validation)
         run: |
-          dotnet test SWEN3.Paperless.RabbitMq.slnx --no-build --configuration Release \
-            --logger:"console;verbosity=detailed"
+          dotnet test --solution SWEN3.Paperless.RabbitMq.slnx --no-build --configuration Release
 
       - name: Run tests with coverage on net8.0 (fallback path)
         run: |
-          dotnet test SWEN3.Paperless.RabbitMq.Tests/SWEN3.Paperless.RabbitMq.Tests.csproj \
+          dotnet test --project SWEN3.Paperless.RabbitMq.Tests/SWEN3.Paperless.RabbitMq.Tests.csproj \
             --no-build \
             --configuration Release \
             --framework net8.0 \
-            --collect:"XPlat Code Coverage" \
-            --results-directory ./coverage-net8
+            --results-directory ./coverage-net8 \
+            --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml
 
       - name: Run tests with coverage on net9.0 (fallback path)
         run: |
-          dotnet test SWEN3.Paperless.RabbitMq.Tests/SWEN3.Paperless.RabbitMq.Tests.csproj \
+          dotnet test --project SWEN3.Paperless.RabbitMq.Tests/SWEN3.Paperless.RabbitMq.Tests.csproj \
             --no-build \
             --configuration Release \
             --framework net9.0 \
-            --collect:"XPlat Code Coverage" \
-            --results-directory ./coverage-net9
+            --results-directory ./coverage-net9 \
+            --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml
 
       - name: Run tests with coverage on net10.0 (NET10 path)
         run: |
-          dotnet test SWEN3.Paperless.RabbitMq.Tests/SWEN3.Paperless.RabbitMq.Tests.csproj \
+          dotnet test --project SWEN3.Paperless.RabbitMq.Tests/SWEN3.Paperless.RabbitMq.Tests.csproj \
             --no-build \
             --configuration Release \
             --framework net10.0 \
-            --collect:"XPlat Code Coverage" \
-            --results-directory ./coverage-net10
+            --results-directory ./coverage-net10 \
+            --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml
 
       - name: Run tests with coverage on net11.0 (NET10 path on ASP.NET Core 11, OpenAPI 3.2)
         run: |
-          dotnet test SWEN3.Paperless.RabbitMq.Tests/SWEN3.Paperless.RabbitMq.Tests.csproj \
+          dotnet test --project SWEN3.Paperless.RabbitMq.Tests/SWEN3.Paperless.RabbitMq.Tests.csproj \
             --no-build \
             --configuration Release \
             --framework net11.0 \
-            --collect:"XPlat Code Coverage" \
-            --results-directory ./coverage-net11
+            --results-directory ./coverage-net11 \
+            --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml
 
       - name: Merge coverage reports
         run: |
