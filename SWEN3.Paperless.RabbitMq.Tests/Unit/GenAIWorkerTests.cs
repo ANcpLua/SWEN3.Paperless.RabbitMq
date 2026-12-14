@@ -225,7 +225,7 @@ public class GenAIWorkerTests
 
         _loggerMock.Verify(
             l => l.Log(LogLevel.Information, It.IsAny<EventId>(),
-                It.Is<It.IsAnyType>((o, t) => o.ToString()!.Contains("GenAIWorker stopped")), exception: null,
+                It.Is<It.IsAnyType>((o, t) => o != null && o.ToString()!.Contains("GenAIWorker stopped")), exception: null,
                 It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
     }
 
