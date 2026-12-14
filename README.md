@@ -194,6 +194,11 @@ services.AddPaperlessGenAI(configuration);
 
 ## Changelog
 
+### v2.4.1
+
+- Dependencies: RabbitMQ.Client 7.2.1 -> 7.3.0, and Microsoft.Extensions.Http.Resilience 10.8.0 -> 10.11.1 on
+  .NET 10+ (the .NET 8 and 9 builds keep their 8.x and 9.x lines). No API change.
+
 ### v2.4.0
 
 - .NET 10+: `MapOcrEventStream` and `MapGenAIEventStream` stream `SseItem<OcrEvent>` and `SseItem<GenAIEvent>`
