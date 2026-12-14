@@ -28,15 +28,15 @@ jobs:
 
       - name: Restore dependencies
         run: |
-          dotnet restore SWEN3.Paperless.RabbitMq.sln
+          dotnet restore SWEN3.Paperless.RabbitMq.slnx
 
       - name: Build
         run: |
-          dotnet build SWEN3.Paperless.RabbitMq.sln --no-restore --configuration Release
+          dotnet build SWEN3.Paperless.RabbitMq.slnx --no-restore --configuration Release
 
       - name: Run tests on all frameworks (validation)
         run: |
-          dotnet test SWEN3.Paperless.RabbitMq.sln --no-build --configuration Release \
+          dotnet test SWEN3.Paperless.RabbitMq.slnx --no-build --configuration Release \
             --logger:"console;verbosity=detailed"
 
       - name: Run tests with coverage on net8.0 (fallback path)

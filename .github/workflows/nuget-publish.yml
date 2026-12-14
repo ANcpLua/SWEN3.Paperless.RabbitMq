@@ -32,13 +32,13 @@ jobs:
             11.0.x
 
       - name: Restore dependencies
-        run: dotnet restore SWEN3.Paperless.RabbitMq.sln
+        run: dotnet restore SWEN3.Paperless.RabbitMq.slnx
 
       - name: Build solution
-        run: dotnet build SWEN3.Paperless.RabbitMq.sln --configuration Release --no-restore
+        run: dotnet build SWEN3.Paperless.RabbitMq.slnx --configuration Release --no-restore
 
       - name: Run tests
-        run: dotnet test SWEN3.Paperless.RabbitMq.sln --configuration Release --no-build
+        run: dotnet test SWEN3.Paperless.RabbitMq.slnx --configuration Release --no-build
 
       - name: Pack NuGet package
         run: dotnet pack SWEN3.Paperless.RabbitMq/SWEN3.Paperless.RabbitMq.csproj --configuration Release --no-build --output ./nupkg -p:GeneratePackageOnBuild=false
