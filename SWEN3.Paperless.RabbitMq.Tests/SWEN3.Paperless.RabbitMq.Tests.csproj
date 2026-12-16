@@ -15,7 +15,7 @@
     <PackageReference Include="AwesomeAssertions" Version="9.6.0"/>
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0"/>
     <PackageReference Include="Moq" Version="4.21.0"/>
-    <PackageReference Include="RabbitMQ.Client" Version="7.3.0"/>
+    <PackageReference Include="RabbitMQ.Client" Version="7.3.1"/>
     <!-- 4.17.0 depends on SSH.NET 2026.0.0, the first release without GHSA-q939-rpr3-3284 and GHSA-mggc-4xg6-vcxf (NU1903). -->
     <PackageReference Include="Testcontainers.RabbitMq" Version="4.17.0"/>
     <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.4"/>
